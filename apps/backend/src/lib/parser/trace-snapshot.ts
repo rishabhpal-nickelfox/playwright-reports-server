@@ -44,6 +44,8 @@ function elementAttrs(node: unknown[]): { attrs: Record<string, string>; childSt
   return { attrs: {}, childStart: 1 };
 }
 
+// References index nodes the way Playwright's snapshot renderer does: children
+// before their parent.
 function buildFlatNodes(html: NodeSnapshot): NodeSnapshot[] {
   const out: NodeSnapshot[] = [];
   const visit = (n: NodeSnapshot): void => {
@@ -54,9 +56,9 @@ function buildFlatNodes(html: NodeSnapshot): NodeSnapshot[] {
     if (!Array.isArray(n)) return;
     if (isReference(n)) return;
     if (isElement(n)) {
-      out.push(n);
       const { childStart } = elementAttrs(n);
       for (let i = childStart; i < n.length; i++) visit(n[i] as NodeSnapshot);
+      out.push(n);
     }
   };
   visit(html);
@@ -111,15 +113,29 @@ function reconstructDom(frameSnaps: FrameSnapshotRaw[], index: number): RawDomNo
   return root && typeof root !== 'string' ? root : null;
 }
 
+function isSnapshotKind(value: string | undefined): value is NonNullable<FrameSnapshotRaw['kind']> {
+  return value === 'before' || value === 'after' || value === 'action' || value === 'event';
+}
+
 function parseSnapshotName(name: string): { kind?: FrameSnapshotRaw['kind']; callId?: string } {
   const at = name.indexOf('@');
   if (at < 0) return {};
   const kind = name.slice(0, at);
-  const callId = name.slice(at + 1);
-  if (kind === 'before' || kind === 'after' || kind === 'action' || kind === 'event') {
-    return { kind, callId };
+  return isSnapshotKind(kind) ? { kind, callId: name.slice(at + 1) } : {};
+}
+
+/**
+ * Trace format v10 (Playwright 1.65) replaced the combined `after@call@12`
+ * snapshot name with separate `phase` and `callId` fields.
+ */
+function snapshotOrigin(snapshot: NonNullable<TraceEntry['snapshot']>): {
+  kind?: FrameSnapshotRaw['kind'];
+  callId?: string;
+} {
+  if (snapshot.callId && isSnapshotKind(snapshot.phase)) {
+    return { kind: snapshot.phase, callId: snapshot.callId };
   }
-  return {};
+  return parseSnapshotName(snapshot.snapshotName ?? '');
 }
 
 interface TraceEntry {
@@ -127,9 +143,12 @@ interface TraceEntry {
   callId?: string;
   error?: unknown;
   sha1?: string;
+  file?: string;
   timestamp?: number;
   snapshot?: {
     snapshotName?: string;
+    callId?: string;
+    phase?: string;
     frameId?: string;
     isMainFrame?: boolean;
     html?: NodeSnapshot;
@@ -139,6 +158,7 @@ interface TraceEntry {
 
 export interface ScreencastFrame {
   timestamp: number;
+  /** Resource hash, or the frame's path inside the zip for trace format v10+. */
   sha1: string;
 }
 
@@ -171,8 +191,9 @@ export async function parseTrace(directory: TraceZip): Promise<ParsedTrace> {
         }
 
         if (entry.type === 'screencast-frame') {
-          if (entry.sha1 && typeof entry.timestamp === 'number') {
-            screencastFrames.push({ timestamp: entry.timestamp, sha1: entry.sha1 });
+          const frameRef = entry.sha1 ?? entry.file;
+          if (frameRef && typeof entry.timestamp === 'number') {
+            screencastFrames.push({ timestamp: entry.timestamp, sha1: frameRef });
           }
           continue;
         }
@@ -182,7 +203,7 @@ export async function parseTrace(directory: TraceZip): Promise<ParsedTrace> {
         const s = entry.snapshot;
         if (entry.type !== 'frame-snapshot' || !s?.html) continue;
         const frameId = s.frameId ?? 'main';
-        const { kind, callId } = parseSnapshotName(s.snapshotName ?? '');
+        const { kind, callId } = snapshotOrigin(s);
         if (callId) snapshotCallIds.add(callId);
         const snap: FrameSnapshotRaw = {
           frameId,
@@ -265,6 +286,16 @@ export function richestMainFrameDom(ts: TraceSnapshots): RawDomNode | null {
     }
   }
   return best;
+}
+
+/** Main-frame DOMs from the newest snapshot backwards, rebuilt only as they are consumed. */
+export function* mainFrameDoms(ts: TraceSnapshots, limit: number): Generator<RawDomNode> {
+  const snaps = mainFrameSnaps(ts) ?? [];
+  const oldest = Math.max(0, snaps.length - limit);
+  for (let i = snaps.length - 1; i >= oldest; i--) {
+    const dom = reconstructDom(snaps, i);
+    if (dom) yield dom;
+  }
 }
 
 export function failureDom(ts: TraceSnapshots): RawDomNode | null {

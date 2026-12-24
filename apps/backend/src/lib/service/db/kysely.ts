@@ -362,6 +362,26 @@ export interface RegressionsRow {
   flakyCount: ColumnType<number, number | undefined, number>;
 }
 
+export interface LocatorRepairsRow {
+  id: string;
+  testId: string;
+  fileId: string;
+  project: string;
+  reportId: string;
+  baselineReportId: string;
+  status: 'pending' | 'approved' | 'rejected';
+  originalLocator: string;
+  proposedLocator: string;
+  confidence: 'high' | 'medium' | 'low';
+  evidence: string; // JSON LocatorRepairEvidence[]
+  limitations: string; // JSON string[]
+  patch: string | null;
+  createdAt: string;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+}
+
 export interface ClusterResolutionsRow {
   clusterId: string;
   project: string | null;
@@ -493,6 +513,7 @@ export interface Database {
   github_sync_failed_artifacts: GithubSyncFailedArtifactsRow;
   github_sync_runs: GithubSyncRunsRow;
   github_sync_state: GithubSyncStateRow;
+  locator_repairs: LocatorRepairsRow;
   llm_concurrency_groups: LlmConcurrencyGroupsRow;
   llm_models: LlmModelsRow;
   llm_tasks: LlmTasksRow;

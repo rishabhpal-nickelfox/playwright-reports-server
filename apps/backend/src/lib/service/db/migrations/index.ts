@@ -11,6 +11,7 @@ import * as reportCleanupState from './0007_report_cleanup_state.js';
 import * as dailyTestTotals from './0008_daily_test_totals.js';
 import * as githubSyncFailedArtifacts from './0009_github_sync_failed_artifacts.js';
 import * as environmentColumn from './0010_environment_column.js';
+import * as locatorRepairs from './0011_locator_repairs.js';
 
 const MIGRATIONS: Record<string, Migration> = {
   '0001_baseline': { up: baseline.up, down: baseline.down },
@@ -38,6 +39,7 @@ const MIGRATIONS: Record<string, Migration> = {
     up: environmentColumn.up,
     down: environmentColumn.down,
   },
+  '0011_locator_repairs': { up: locatorRepairs.up, down: locatorRepairs.down },
 };
 
 export async function migrateToLatest(db: Kysely<Database>): Promise<void> {

@@ -25,6 +25,7 @@ import { testDb } from './tests.sqlite.js';
 import { chunk, parseJsonColumn } from './utils.js';
 
 export interface ArtifactState {
+  sourceFormat: 'junit' | null;
   artifactsMissingAt: string | null;
   tracesDeletedAt: string | null;
   videosDeletedAt: string | null;
@@ -48,7 +49,10 @@ export interface CleanupCandidate extends CleanupCursor {
   storagePath: string | null;
 }
 
-const DELETED_COLUMN: Record<AttachmentCleanupKind, keyof ArtifactState> = {
+const DELETED_COLUMN: Record<
+  AttachmentCleanupKind,
+  'tracesDeletedAt' | 'videosDeletedAt' | 'screenshotsDeletedAt'
+> = {
   trace: 'tracesDeletedAt',
   video: 'videosDeletedAt',
   screenshot: 'screenshotsDeletedAt',
@@ -919,7 +923,8 @@ export class ReportDatabase {
   public getArtifactState(reportID: string): ArtifactState | undefined {
     return this.db
       .prepare(
-        `SELECT artifactsMissingAt, tracesDeletedAt, videosDeletedAt, screenshotsDeletedAt
+        `SELECT artifactsMissingAt, tracesDeletedAt, videosDeletedAt, screenshotsDeletedAt,
+                json_extract(metadata, '$.sourceFormat') AS sourceFormat
          FROM reports WHERE reportID = ?`
       )
       .get(reportID) as ArtifactState | undefined;

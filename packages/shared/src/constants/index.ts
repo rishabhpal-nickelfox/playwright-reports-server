@@ -88,6 +88,7 @@ export const RESERVED_REPORT_FIELDS: ReadonlySet<string> = new Set([
   'previousReportId',
   'regressions',
   'storagePath',
+  'sourceFormat',
 ]);
 
 /**

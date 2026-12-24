@@ -15,6 +15,7 @@ import { registerLlmRoutes } from './llm.js';
 import { registerLlmFeedbackRoutes } from './llmFeedback.js';
 import { registerLlmGroupsRoutes } from './llmGroups.js';
 import { registerLlmModelsRoutes } from './llmModels.js';
+import { registerLocatorRepairRoutes } from './locatorRepairs.js';
 import { registerNotificationsRoutes } from './notifications.js';
 import { registerOAuthRoutes } from './oauth.js';
 import { registerQualityRoutes } from './quality.js';
@@ -49,6 +50,7 @@ export async function registerApiRoutes(fastify: FastifyInstance) {
   await registerNotificationsRoutes(fastify);
   await registerQualityRoutes(fastify);
   await registerFailureClusterRoutes(fastify);
+  await registerLocatorRepairRoutes(fastify);
   await registerEventsRoutes(fastify);
   await registerAdminRoutes(fastify);
 }

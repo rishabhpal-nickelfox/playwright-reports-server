@@ -1,6 +1,6 @@
 import type { OAuthProviderId, OAuthPublicProvider } from '@playwright-reports/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Gauge, KeyRound, Link2, ListTodo, LogOut, Menu, UserRound } from 'lucide-react';
+import { Gauge, KeyRound, Link2, ListTodo, LogOut, Menu, UserRound, Wrench } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -46,6 +46,7 @@ const navItems: NavItem[] = [
   { label: 'Analytics', href: '/analytics', icon: TrendIcon },
   { label: 'Reports', href: '/reports', icon: ReportIcon },
   { label: 'Results', href: '/results', icon: ResultIcon },
+  { label: 'Fixes', href: '/locator-repairs', icon: Wrench },
   { label: 'Settings', href: '/settings', icon: SettingsIcon },
   { label: 'LLM Queue', href: '/llm-queue', icon: ListTodo },
 ];

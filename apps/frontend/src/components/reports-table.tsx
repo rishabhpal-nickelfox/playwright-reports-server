@@ -309,7 +309,7 @@ const ReportRow = memo(function ReportRow({
       <TableCell className="w-1/12 py-2">{item.size}</TableCell>
       <TableCell className="w-1/6 py-2">
         <div className="flex gap-2 justify-end">
-          <ServedReportLink reportUrl={item.reportUrl} />
+          <ServedReportLink reportUrl={item.reportUrl} sourceFormat={item.sourceFormat} />
           <EditReportButton report={item} onUpdated={onChanged} />
           <DeleteReportButton reportId={item.reportID} onDeleted={onChanged} />
         </div>

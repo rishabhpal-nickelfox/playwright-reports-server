@@ -6,9 +6,10 @@ import { withBase } from '@/lib/url';
 
 interface ServedReportLinkProps {
   reportUrl: string | null;
+  sourceFormat?: 'junit';
 }
 
-export const ServedReportLink = ({ reportUrl }: ServedReportLinkProps) => {
+export const ServedReportLink = ({ reportUrl, sourceFormat }: ServedReportLinkProps) => {
   const button = (
     <Button size="sm" className="gap-2" disabled={!reportUrl}>
       <ExternalLink className="h-4 w-4" />
@@ -30,7 +31,11 @@ export const ServedReportLink = ({ reportUrl }: ServedReportLinkProps) => {
         <TooltipTrigger asChild>
           <span className="inline-flex">{button}</span>
         </TooltipTrigger>
-        <TooltipContent>Report files deleted - stats only</TooltipContent>
+        <TooltipContent>
+          {sourceFormat === 'junit'
+            ? 'Uploaded as JUnit XML - results only'
+            : 'Report files deleted - stats only'}
+        </TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

@@ -180,7 +180,9 @@ function ReportDetailPage() {
           {id && report?.reportUrl && (
             <TimelineButton reportId={id} title={report.title ?? `Report ${id}`} />
           )}
-          {report && <ServedReportLink reportUrl={report.reportUrl} />}
+          {report && (
+            <ServedReportLink reportUrl={report.reportUrl} sourceFormat={report.sourceFormat} />
+          )}
         </div>
       </div>
 

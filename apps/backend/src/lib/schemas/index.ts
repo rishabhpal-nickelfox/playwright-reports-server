@@ -2,6 +2,7 @@ import {
   CLEANUP_KINDS,
   isOpaqueMaskSentinel,
   isUrlMaskSentinel,
+  LOCATOR_REPAIR_STATUSES,
   RESERVED_REPORT_FIELDS,
   ROOT_CAUSE_CATEGORIES,
   SECRET_MASK,
@@ -66,6 +67,26 @@ export const ResolveClusterParamsSchema = z.object({
 export const ResolveClusterBodySchema = z.object({
   project: z.string().trim().min(1).max(256).optional(),
   note: z.string().max(2000).optional(),
+});
+
+export const CreateLocatorRepairBodySchema = z.object({
+  reportId: z.string().min(1).max(128),
+});
+
+export const LocatorRepairParamsSchema = z.object({
+  id: z.uuid(),
+});
+
+export const LocatorRepairsQuerySchema = z.object({
+  project: z.string().trim().min(1).max(256).optional(),
+  status: z.enum(LOCATOR_REPAIR_STATUSES).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+});
+
+export const LocatorRepairDecisionSchema = z.object({
+  decision: z.enum(['approved', 'rejected']),
+  note: z.string().trim().max(2000).optional(),
 });
 
 export const EditReportsRequestSchema = z

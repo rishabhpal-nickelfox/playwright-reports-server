@@ -4,6 +4,7 @@ export * from './mustache.js';
 export * from './types/cleanup.js';
 export * from './types/failure-clusters.js';
 export * from './types/index.js';
+export * from './types/locator-repair.js';
 export * from './types/quality.js';
 export * from './types/trace-diff.js';
 export * from './utils/grading.js';

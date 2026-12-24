@@ -344,6 +344,8 @@ export interface ReportTestFailure {
   stackTrace: string | null;
   location: SourceLocation | null;
   artifactsAvailable: boolean;
+  /** JUnit uploads never had a stored report, as opposed to one that was cleaned up. */
+  sourceFormat?: 'junit';
   removedAttachmentKinds: AttachmentCleanupKind[];
   attachments: Array<{ name: string; contentType: string; url: string }>;
   traceViewerBase: string | null;
@@ -393,6 +395,8 @@ export interface ReadReportsHistory {
 }
 
 export interface ReportHistory {
+  /** Set when the report came from something other than a Playwright HTML report. */
+  sourceFormat?: 'junit';
   reportID: string;
   title?: string;
   displayNumber?: number;

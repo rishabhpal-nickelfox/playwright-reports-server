@@ -38,15 +38,20 @@ export default function UploadReportButton({
     isLoading: isReportProjectsLoading,
   } = useQuery<string[]>(buildUrl('/api/report/projects'));
 
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [project, setProject] = useState('');
   const [title, setTitle] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleUpload = async () => {
-    if (!file) {
+    if (files.length === 0) {
       toast.error('Please select a file to upload');
+      return;
+    }
+    const isJUnit = files.every((file) => /\.xml$/i.test(file.name));
+    if (!isJUnit && files.length > 1) {
+      toast.error('Choose one ZIP file, or one or more JUnit XML files');
       return;
     }
 
@@ -60,9 +65,10 @@ export default function UploadReportButton({
       if (title) metadata.title = title;
 
       formData.append('metadata', JSON.stringify(metadata));
-      formData.append('report', file);
+      for (const file of files) formData.append('report', file);
 
-      const response = await fetch(withBase('/api/report/upload'), {
+      const endpoint = isJUnit ? '/api/report/upload/junit' : '/api/report/upload';
+      const response = await fetch(withBase(endpoint), {
         method: 'POST',
         credentials: 'include',
         body: formData,
@@ -70,8 +76,8 @@ export default function UploadReportButton({
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        toast.error(`Upload failed: ${errorText}`);
+        const body = await response.json().catch(() => null);
+        toast.error(`Upload failed: ${body?.error ?? response.statusText}`);
         return;
       }
 
@@ -84,7 +90,7 @@ export default function UploadReportButton({
       });
       toast.success(`Report uploaded: ${reportId}`);
       setOpen(false);
-      setFile(null);
+      setFiles([]);
       setProject('');
       setTitle('');
       onUploadedReport?.();
@@ -96,9 +102,8 @@ export default function UploadReportButton({
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
-      setFile(selectedFile);
+    if (e.target.files?.length) {
+      setFiles([...e.target.files]);
     }
   };
 
@@ -107,7 +112,7 @@ export default function UploadReportButton({
   };
 
   const handleClose = () => {
-    setFile(null);
+    setFiles([]);
     setProject('');
     setTitle('');
     setOpen(false);
@@ -124,11 +129,13 @@ export default function UploadReportButton({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Upload Report</DialogTitle>
-          <DialogDescription>Upload a Playwright report as a ZIP file</DialogDescription>
+          <DialogDescription>
+            Upload a Playwright report as a ZIP file, or the JUnit XML files of one test run
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="report-file-input">Report ZIP File</Label>
+            <Label htmlFor="report-file-input">Report file</Label>
             <Button
               type="button"
               variant="outline"
@@ -136,11 +143,14 @@ export default function UploadReportButton({
               onClick={handleFileButtonClick}
             >
               <Upload className="mr-2 h-4 w-4" />
-              {file ? file.name : 'Choose ZIP file'}
+              {files.length > 1
+                ? `${files.length} files selected`
+                : (files[0]?.name ?? 'Choose ZIP or XML files')}
             </Button>
             <input
               ref={fileInputRef}
-              accept=".zip"
+              accept=".zip,.xml"
+              multiple
               className="hidden"
               id="report-file-input"
               type="file"
@@ -183,7 +193,7 @@ export default function UploadReportButton({
           <Button variant="outline" onClick={handleClose} disabled={isUploading}>
             Cancel
           </Button>
-          <Button disabled={!file || isUploading} onClick={handleUpload}>
+          <Button disabled={files.length === 0 || isUploading} onClick={handleUpload}>
             {isUploading && <Spinner className="mr-2 h-4 w-4" />}
             Upload
           </Button>

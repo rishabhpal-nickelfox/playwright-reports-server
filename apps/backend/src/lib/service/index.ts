@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
 import type { PassThrough } from 'node:stream';
@@ -16,6 +17,7 @@ import {
 import { APP_VERSION } from '../../version.js';
 import { serveReportRoute } from '../constants.js';
 import { invalidateFailureClustersCache } from '../failure-clustering/index.js';
+import { parseJUnit } from '../parser/junit.js';
 import { isValidPlaywrightVersion } from '../pw-cache.js';
 import { UUIDSchema } from '../schemas/index.js';
 import { DATA_FOLDER } from '../storage/constants.js';
@@ -249,6 +251,36 @@ class Service {
     const reportUrl = `${serveReportRoute}/${reportId}/index.html`;
 
     return { reportId, reportUrl, metadata: metadataWithVersion };
+  }
+
+  /** Store the JUnit XML files of one run. Only the results are kept; there is no HTML to serve. */
+  public async createJUnitReport(
+    documents: string[],
+    metadata: ReportUploadMetadata = {}
+  ): Promise<{ reportId: string; stats: ReportHistory['stats'] }> {
+    const parsed = parseJUnit(documents);
+    const reportId = randomUUID();
+    const report = {
+      ...metadata,
+      ...parsed,
+      metadata: {},
+      sourceFormat: 'junit',
+      reportID: reportId,
+      project: metadata.project ?? '',
+      createdAt: new Date(parsed.startTime).toISOString(),
+      reportUrl: null,
+      size: bytesToString(0),
+      sizeBytes: 0,
+    } as unknown as ReportHistory;
+
+    reportDb.onCreated(report);
+    // The same state as a report whose files were cleaned up, so nothing links to missing files.
+    reportDb.markStoragePruned([reportId]);
+    await processReportOrRollback(report);
+    invalidateFailureClustersCache();
+    invalidateAnalyticsCache();
+
+    return { reportId, stats: parsed.stats };
   }
 
   public async updateReports(

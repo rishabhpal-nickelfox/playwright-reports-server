@@ -23,6 +23,7 @@ The stuff that didn't fit in the main README without turning it into a novel. Ju
 - **[Overview dashboard](./Overview-Dashboard)**: a configurable home page - per-project letter grades and OK/NOT OK verdicts rolled into one signal, pinned to `/`.
 - **[Analytics dashboard](./Analytics-Dashboard)**: trends, slow tests, failure clustering.
 - **[Regression tracking](./Regression-Tracking)**: telling a genuine break (was green, now broken) from a flake - opened, tracked with its breaking/last-green commits, resolved on recovery.
+- **[Locator repairs](./Locator-Repairs)**: propose an updated locator when an element was renamed, reviewed by a person before the patch can be exported.
 - **[Test management & quarantine](./Test-Management)**: how flakiness is scored, when auto-quarantine kicks in, and how the reporter actually skips quarantined tests at runtime (spoiler: a file on disk, no magic, unfortunately).
 - **[Report export (PDF)](./Report-Export)**: one self-contained PDF per report, generated server-side for audits and review attachments.
 

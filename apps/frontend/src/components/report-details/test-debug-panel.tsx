@@ -141,6 +141,7 @@ const TestDebugPanel: FC<TestDebugPanelProps> = ({ reportId, testId, project }) 
   if (details) tabs.push('error');
   if (
     details &&
+    details.sourceFormat !== 'junit' &&
     (screenshot ||
       video ||
       traceViewerUrl ||

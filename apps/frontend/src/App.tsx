@@ -18,6 +18,8 @@ const ReportDetailPage = lazy(() => import('@/pages/ReportDetailPage'));
 const TestDetailPage = lazy(() => import('@/pages/TestDetailPage'));
 const ResultsPage = lazy(() => import('@/pages/ResultsPage'));
 const FailureClustersPage = lazy(() => import('@/pages/FailureClustersPage'));
+const LocatorRepairsPage = lazy(() => import('@/pages/LocatorRepairsPage'));
+const LocatorRepairPage = lazy(() => import('@/pages/LocatorRepairPage'));
 const LlmQueuePage = lazy(() => import('@/pages/LlmQueuePage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const LoginPage = lazy(() => import('@/pages/LoginPage'));
@@ -81,6 +83,8 @@ function App() {
                       <Route path="/test/:testId" element={<TestDetailPage />} />
                       <Route path="/results" element={<ResultsPage />} />
                       <Route path="/failures/clusters" element={<FailureClustersPage />} />
+                      <Route path="/locator-repairs" element={<LocatorRepairsPage />} />
+                      <Route path="/locator-repairs/:id" element={<LocatorRepairPage />} />
                       <Route path="/llm-queue" element={<LlmQueuePage />} />
                       <Route path="/settings" element={<SettingsPage />} />
                     </Routes>

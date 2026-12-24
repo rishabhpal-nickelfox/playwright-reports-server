@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import FormattedDate from '@/components/date-format';
+import { SuggestRepairButton } from '@/components/locator-repairs/SuggestRepairButton';
 import { title } from '@/components/primitives';
 import { DurationTrend } from '@/components/test-detail/DurationTrend';
 import { FailurePatternsWithClusters } from '@/components/test-detail/FailurePatterns';
@@ -102,6 +103,7 @@ export default function TestDetailPage() {
             {typeof detail.flakinessScore === 'number' && (
               <Badge variant="outline">Flakiness {detail.flakinessScore.toFixed(1)}%</Badge>
             )}
+            <SuggestRepairButton testId={testId} runs={detail.runs} />
           </div>
         </div>
         {detail.isQuarantined && detail.quarantineReason && (

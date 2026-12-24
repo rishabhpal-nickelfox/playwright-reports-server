@@ -1,6 +1,6 @@
 # Uploading reports
 
-Every way to get Playwright results into the server. Pick the one that matches your situation.
+Every way to get test results into the server. Pick the one that matches your situation.
 
 | You're doing this | Use this |
 |-------------------|----------|
@@ -9,6 +9,7 @@ Every way to get Playwright results into the server. Pick the one that matches y
 | Pushing an already-built `playwright-report/` folder | [HTML upload via CLI](#3-html-upload-via-cli) |
 | Combining blobs that are already on the server | [Manual report generation](#4-manual-report-generation) |
 | Pulling reports from a GitHub Actions workflow | [GitHub Sync](#5-github-sync) |
+| Running tests with something other than Playwright | [JUnit XML](#6-junit-xml) |
 
 ---
 
@@ -145,6 +146,29 @@ Use this when:
 - Your workflow already produces a `playwright-report` artifact and you'd rather not edit the workflow file again.
 - You want to backfill historical runs.
 - Multiple repos produce reports and you don't want a separate setup for each.
+
+---
+
+## 6. JUnit XML
+
+Most test tools can write JUnit XML: pytest, Jest, Maven Surefire, Gradle, PHPUnit and others. Choose the files in **Reports > Upload**, or send them from CI:
+
+```bash
+curl --fail "https://reports.example.com/api/report/upload/junit" \
+  -H "Authorization: $PWRS_TOKEN" \
+  -F 'metadata={"project":"api","title":"Nightly","environment":"qa","branch":"main"}' \
+  -F "files=@results/unit.xml" \
+  -F "files=@results/integration.xml"
+```
+
+All files in one request become one report, up to 32 MB and 1000 files. If any file is broken, nothing is stored.
+
+What to expect:
+
+- **Results only.** History, regressions, flakiness and failure clusters work. There is no HTML report, screenshot or trace, so [locator repairs](./Locator-Repairs) are not available.
+- **Renaming a test starts a new history.** Tests are recognised by file, suite, class and name.
+- **Repeated names stay separate.** A second `adds item` in the same suite and class is stored as `adds item (2)`, because JUnit does not say whether it is a retry. Maven Surefire does mark retries, and a test that passed on retry is reported as flaky.
+- **Times without a time zone are ignored.** The upload time is used instead.
 
 ---
 

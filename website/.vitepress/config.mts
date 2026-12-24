@@ -45,6 +45,7 @@ export default defineConfig({
           { text: 'Overview dashboard', link: '/Overview-Dashboard' },
           { text: 'Analytics dashboard', link: '/Analytics-Dashboard' },
           { text: 'Regression tracking', link: '/Regression-Tracking' },
+          { text: 'Locator repairs', link: '/Locator-Repairs' },
           { text: 'Test management & quarantine', link: '/Test-Management' },
           { text: 'Report export (PDF)', link: '/Report-Export' },
         ],

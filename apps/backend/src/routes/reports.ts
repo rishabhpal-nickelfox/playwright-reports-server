@@ -11,6 +11,7 @@ import { serveReportRoute } from '../lib/constants.js';
 import { parseFailureDetails } from '../lib/failure-clustering/extractors/failure-details.js';
 import { getReportEtaFinishAt } from '../lib/llm/queueEta.js';
 import { parseOffsetQuery } from '../lib/pagination.js';
+import { JUnitParseError } from '../lib/parser/junit.js';
 import {
   buildReportPdf,
   isFailingOutcome,
@@ -43,9 +44,13 @@ import { processReportOrRollback, service } from '../lib/service/index.js';
 import { compareReports } from '../lib/service/reportCompare.js';
 import { attachmentKindOf } from '../lib/storage/attachments.js';
 import { storage } from '../lib/storage/index.js';
+import type { ReportUploadMetadata } from '../lib/storage/types.js';
 import { ValidationError, validateSchema } from '../lib/validation/index.js';
 import { withError } from '../lib/withError.js';
 import { authorize } from './auth.js';
+
+const JUNIT_MAX_FILES = 1000;
+const JUNIT_MAX_BYTES = 32 * 1024 * 1024;
 
 const COMPARE_KEYWORDS = new Set(['latest', 'prev', 'previous']);
 
@@ -610,6 +615,7 @@ export async function registerReportRoutes(fastify: FastifyInstance) {
           stackTrace: parsed?.stackTrace ?? null,
           location: parsed?.location ?? null,
           artifactsAvailable,
+          sourceFormat: artifactState?.sourceFormat ?? undefined,
           removedAttachmentKinds: removedKinds,
           attachments,
           traceViewerBase:
@@ -760,6 +766,52 @@ export async function registerReportRoutes(fastify: FastifyInstance) {
 
   await fastify.register(async (fastify) => {
     fastify.addHook('preHandler', authorize(CAPABILITIES.contentReports));
+
+    fastify.post('/api/report/upload/junit', async (request, reply) => {
+      try {
+        const documents: string[] = [];
+        let metadata: unknown = {};
+        let remaining = JUNIT_MAX_BYTES;
+
+        // Many tools write one XML file per suite, so a run can be several files.
+        for await (const part of request.parts({ limits: { files: JUNIT_MAX_FILES } })) {
+          if (part.type === 'field') {
+            if (part.fieldname !== 'metadata') continue;
+            try {
+              metadata = JSON.parse(String(part.value));
+            } catch {
+              return reply.status(400).send({ error: 'metadata is not valid JSON' });
+            }
+            continue;
+          }
+          const chunks: Buffer[] = [];
+          for await (const chunk of part.file) {
+            remaining -= chunk.length;
+            if (remaining < 0) {
+              return reply.status(413).send({ error: 'JUnit files are limited to 32 MB in total' });
+            }
+            chunks.push(chunk);
+          }
+          documents.push(Buffer.concat(chunks).toString('utf-8'));
+        }
+        if (documents.length === 0) {
+          return reply.status(400).send({ error: 'No file uploaded' });
+        }
+
+        const validated = validateSchema(UploadReportRequestSchema, metadata);
+        return await service.createJUnitReport(documents, validated as ReportUploadMetadata);
+      } catch (error) {
+        if (error instanceof JUnitParseError || error instanceof ValidationError) {
+          return reply.status(400).send({ error: error.message });
+        }
+        const status = (error as { statusCode?: number }).statusCode;
+        if (status && status < 500) {
+          return reply.status(status).send({ error: (error as Error).message });
+        }
+        console.error('[routes] upload junit error:', error);
+        return reply.status(500).send({ error: 'Upload failed' });
+      }
+    });
 
     fastify.post('/api/report/upload', async (request, reply) => {
       let metadata: Record<string, unknown> = {};

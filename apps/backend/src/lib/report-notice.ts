@@ -96,6 +96,19 @@ export function classifyServeMiss(
     };
   }
 
+  if (state.sourceFormat === 'junit') {
+    return {
+      status: 404,
+      error: 'JUnit reports have no HTML report',
+      notice: {
+        emoji: '📄',
+        title: 'No HTML report for this run',
+        message: 'It was uploaded as JUnit XML, which only contains results.',
+        hint: statsHint,
+      },
+    };
+  }
+
   if (state.artifactsMissingAt) {
     return {
       status: 410,

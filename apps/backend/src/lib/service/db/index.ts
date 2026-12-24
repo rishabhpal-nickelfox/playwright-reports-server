@@ -37,6 +37,7 @@ export type { LlmModelRow, LlmModelWrite } from './llmModels.sqlite.js';
 export { llmModelsDb } from './llmModels.sqlite.js';
 export type { LlmTaskRow, LlmTaskStatus, LlmTaskType } from './llmTasks.sqlite.js';
 export { llmTasksDb } from './llmTasks.sqlite.js';
+export { locatorRepairsDb } from './locatorRepairs.sqlite.js';
 export type { NotificationLogQueryFilters } from './notificationLog.sqlite.js';
 export { notificationLogDb } from './notificationLog.sqlite.js';
 export { notificationStateDb } from './notificationState.sqlite.js';
